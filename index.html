@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PayNova Pro</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+body{
+    background:#0f172a;
+    color:white;
+    font-family:'Segoe UI';
+}
+
+/* Navbar */
+.navbar{
+    background:#020617;
+}
+.logo{
+    font-size:22px;
+    color:#38bdf8;
+    font-weight:bold;
+}
+
+/* Card */
+.card{
+    border-radius:12px;
+    transition:0.3s;
+}
+.card:hover{
+    transform:translateY(-8px);
+}
+.card img{
+    height:200px;
+    object-fit:cover;
+}
+
+/* Button */
+.btn-main{
+    background:#2563eb;
+    color:white;
+}
+
+/* Cart */
+.cart{
+    position:fixed;
+    right:-350px;
+    top:0;
+    width:350px;
+    height:100%;
+    background:white;
+    color:black;
+    padding:20px;
+    transition:0.4s;
+}
+.cart.active{
+    right:0;
+}
+
+/* Payment */
+.pay-option{
+    border:1px solid #ccc;
+    padding:10px;
+    border-radius:8px;
+    cursor:pointer;
+    margin-bottom:10px;
+}
+.pay-option.active{
+    border:2px solid #2563eb;
+}
+</style>
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar p-3">
+<div class="container-fluid">
+<div class="logo">PAYNOVA PRO</div>
+
+<button class="btn btn-outline-light" onclick="toggleCart()">
+🛒 (<span id="count">0</span>)
+</button>
+</div>
+</nav>
+
+<!-- PRODUCTS -->
+<div class="container mt-4">
+<div class="row" id="products"></div>
+</div>
+
+<!-- CART -->
+<div class="cart" id="cartBox">
+<h5>Cart</h5>
+<div id="cartItems"></div>
+<hr>
+<h6>Total: ₹<span id="total">0</span></h6>
+<button class="btn btn-primary w-100" data-bs-toggle="modal" data-bs-target="#paymentModal">
+Checkout
+</button>
+</div>
+
+<!-- PAYMENT MODAL -->
+<div class="modal fade" id="paymentModal">
+<div class="modal-dialog">
+<div class="modal-content p-3 text-dark">
+
+<h5>Payment</h5>
+
+<div class="pay-option" onclick="selectPay(this,'upi')">UPI</div>
+<div class="pay-option" onclick="selectPay(this,'card')">Card</div>
+
+<div id="upiBox" style="display:none;">
+<input class="form-control mb-2" placeholder="Enter UPI ID">
+</div>
+
+<div id="cardBox" style="display:none;">
+<input class="form-control mb-2" placeholder="Card Number">
+<input class="form-control mb-2" placeholder="Name">
+<input class="form-control mb-2" placeholder="Expiry">
+<input class="form-control mb-2" placeholder="CVV">
+</div>
+
+<button class="btn btn-success w-100 mt-2" onclick="payNow()">Pay Now</button>
+
+<div id="successMsg" class="text-success text-center mt-3" style="display:none;">
+✅ Payment Successful
+</div>
+
+</div>
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+
+/* FIXED PRODUCTS WITH PROPER IMAGES */
+const products=[
+{ name:"iPhone 14", price:70000, img:"https://images.unsplash.com/photo-1511707171634-5f897ff02aa9" },
+{ name:"Laptop", price:90000, img:"https://images.unsplash.com/photo-1496181133206-80ce9b88a853" },
+{ name:"Headphones", price:3000, img:"https://images.unsplash.com/photo-1505740420928-5e560c06d30e" },
+{ name:"Shoes", price:2500, img:"https://images.unsplash.com/photo-1542291026-7eec264c27ff" }
+];
+
+let cart=[];
+let selectedPay="";
+
+/* DISPLAY PRODUCTS */
+function showProducts(){
+let html="";
+products.forEach((p,i)=>{
+html+=`
+<div class="col-md-3 mb-4">
+<div class="card bg-white text-dark p-2 text-center">
+<img src="${p.img}">
+<h5>${p.name}</h5>
+<p>₹${p.price}</p>
+<button class="btn btn-main w-100" onclick="addToCart(${i})">Add</button>
+</div>
+</div>`;
+});
+document.getElementById("products").innerHTML=html;
+}
+showProducts();
+
+/* ADD TO CART */
+function addToCart(i){
+let item=products[i];
+let exist=cart.find(x=>x.name===item.name);
+if(exist) exist.qty++;
+else cart.push({...item,qty:1});
+updateCart();
+}
+
+/* UPDATE CART */
+function updateCart(){
+let html="";
+let total=0;
+
+cart.forEach((c,i)=>{
+total+=c.price*c.qty;
+html+=`
+<div class="d-flex justify-content-between">
+<span>${c.name} (${c.qty})</span>
+<button onclick="removeItem(${i})">❌</button>
+</div>`;
+});
+
+document.getElementById("cartItems").innerHTML=html;
+document.getElementById("total").innerText=total;
+document.getElementById("count").innerText=cart.length;
+}
+
+/* REMOVE ITEM */
+function removeItem(i){
+cart.splice(i,1);
+updateCart();
+}
+
+/* TOGGLE CART */
+function toggleCart(){
+document.getElementById("cartBox").classList.toggle("active");
+}
+
+/* PAYMENT SELECT */
+function selectPay(el,type){
+document.querySelectorAll('.pay-option').forEach(e=>e.classList.remove('active'));
+el.classList.add('active');
+
+selectedPay=type;
+
+document.getElementById("upiBox").style.display = type==="upi"?"block":"none";
+document.getElementById("cardBox").style.display = type==="card"?"block":"none";
+}
+
+/* PAY */
+function payNow(){
+if(!selectedPay){
+alert("Select payment method");
+return;
+}
+
+document.getElementById("successMsg").style.display="block";
+
+cart=[];
+updateCart();
+}
+
+</script>
+
+</body>
+</html>
